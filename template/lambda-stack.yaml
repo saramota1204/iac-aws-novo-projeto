@@ -1,0 +1,68 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Template para provisionar uma função AWS Lambda simples e sua Role IAM.
+
+Parameters:
+  FunctionName:
+    Type: String
+    Description: Nome da função Lambda.
+    Default: 'Processa-Dados-Simples'
+
+Resources:
+  # 1. Recurso IAM Role (Permissão)
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: 'sts:AssumeRole'
+      Path: '/'
+      ManagedPolicyArns:
+        # Política padrão que permite que a Lambda escreva logs no CloudWatch
+        - 'arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole'
+      
+      Tags:
+        - Key: Name
+          Value: !Ref FunctionName
+        - Key: Project
+          Value: Novo-Projeto-IaC
+
+  # 2. Recurso Função Lambda
+  MySimpleLambdaFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Ref FunctionName
+      # Usa a Role IAM que acabamos de definir
+      Role: !GetAtt LambdaExecutionRole.Arn 
+      Handler: index.handler
+      Runtime: python3.9
+      Timeout: 30
+      MemorySize: 128
+      
+      # Código embutido (inline) - Novo Aprendizado!
+      Code:
+        ZipFile: |
+          import json
+          import logging
+          logger = logging.getLogger()
+          logger.setLevel(logging.INFO)
+          
+          def handler(event, context):
+              logger.info('## EVENTO RECEBIDO ##')
+              logger.info(event)
+              
+              return {
+                  'statusCode': 200,
+                  'body': json.dumps('Execução da Lambda CloudFormation BEM-SUCEDIDA!')
+              }
+
+Outputs:
+  LambdaFunctionName:
+    Description: Nome da função Lambda criada.
+    Value: !Ref MySimpleLambdaFunction
+  LambdaRoleARN:
+    Description: ARN da Role IAM para a função Lambda.
+    Value: !GetAtt LambdaExecutionRole.Arn
